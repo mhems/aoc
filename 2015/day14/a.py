@@ -5,7 +5,7 @@ Stats = nt('Stats', ['name', 'speed', 'duration', 'sleep'])
 
 with open(argv[1]) as fp:
     lines = fp.readlines()
-duration = int(argv[2])
+duration = 2503 #int(argv[2])
 
 def parse_stats(line: str) -> Stats:
     tokens = line.strip().split()

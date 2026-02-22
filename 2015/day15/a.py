@@ -2,11 +2,6 @@ from collections import namedtuple as nt
 
 Ingredient = nt('Ingredient', ['name', 'capacity', 'durability', 'flavor', 'texture', 'calories'])
 
-with open('input.txt') as fp:
-    lines = fp.readlines()
-total = 100
-calorie_count = 500
-
 def parse_ingredient(line: str) -> Ingredient:
     tokens = line.strip().split()
     return Ingredient(tokens[0].rstrip(':'),
@@ -16,9 +11,9 @@ def parse_ingredient(line: str) -> Ingredient:
                       int(tokens[8].rstrip(',')),
                       int(tokens[10]))
 
-ingredients = [parse_ingredient(line.strip()) for line in lines]
+ingredients = [parse_ingredient(line.strip()) for line in open('input.txt').readlines()]
 
-def score(recipe: {Ingredient: int}, calorie_count) -> int:
+def score(recipe: {Ingredient: int}, calorie_count: int = None) -> int:
     if calorie_count is not None:
         calories = sum(amt * ingredient.calories for ingredient, amt in recipe.items())
         if calories != calorie_count:
@@ -29,17 +24,18 @@ def score(recipe: {Ingredient: int}, calorie_count) -> int:
     texture = max(0, sum(amt * ingredient.texture for ingredient, amt in recipe.items()))
     return capacity * durability * flavor * texture
 
-def generate_recipes(total: int, calorie_count= None):
-    for i in range(total+1):
-        for j in range(total+1):
-            for k in range(total+1):
-                for l in range(total+1):
+def generate_recipes(total: int, calorie_count: int):
+    part1 = 0
+    part2 = 0
+    for i in range(total + 1):
+        for j in range(total + 1 - i):
+            for k in range(total + 1 - i - j):
+                for l in range(total + 1 - i - j - k):
                     if i + j + k + l == total:
-                        recipe = {ingredients[0]:i, ingredients[1]:j, ingredients[2]:k, ingredients[3]:l}
-                        n = score(recipe, calorie_count)
-                        if n > 0:
-                            yield n
+                        recipe = {ingredients[0]: i, ingredients[1]: j, ingredients[2]: k, ingredients[3]: l}
+                        part1 = max(part1, score(recipe))
+                        part2 = max(part2, score(recipe, calorie_count))
+    print(part1)
+    print(part2)
                             
-print(max(generate_recipes(total)))
-
-print(max(generate_recipes(total, calorie_count)))
+generate_recipes(100, 500)

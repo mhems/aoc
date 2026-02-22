@@ -1,16 +1,6 @@
-from sys import argv
 from math import sqrt, prod
-from collections import Counter
-from functools import reduce
-from operator import mul
 from itertools import product
-
-try:
-    n = int(argv[1])
-except:
-    with open('input.txt') as fp:
-        text = fp.read()
-    n = int(text.strip())
+from functools import cache
 
 def primes_up_to(n: int) -> [int]:
     cands = [True] * (n+1)
@@ -26,42 +16,50 @@ def primes_up_to(n: int) -> [int]:
                     cands[j] = False
     return primes
 
+@cache
 def prime_factorization(n: int) -> {int: int}:
-    factors = []
+    factors = {}
     for prime in primes:
         if prime * prime > n:
             break
-        while n % prime == 0:
-            factors.append(prime)
-            n //= prime
-    if n > 1:
-        factors.append(n)
-    return Counter(factors)
+        amt = 0
+        quot = n
+        while quot % prime == 0:
+            amt += 1
+            quot //= prime
+        if amt > 0:
+            factors[prime] = amt
+            if quot != 1:
+                factors.update(prime_factorization(quot))
+            break
+    if len(factors) == 0:
+        factors[n] = 1
+    return factors
 
+@cache
+def p(base: int, exp: int) -> int:
+    return sum(base**i for i in range(exp+1))
+
+@cache
 def sum_of_factors(n: int):
     pf = prime_factorization(n)
-    def p(base: int, exp: int) -> int:
-        return sum(base**i for i in range(exp+1))
-    return pf, prod(p(b, e) for b, e in pf.items())
+    return prod(p(b, e) for b, e in pf.items())
 
+n = int(open('input.txt').read().strip())
 root = int(sqrt(n))
-print('sqrt of', n, 'is', root)
 primes = primes_up_to(root)
-print('there are', len(primes), 'primes <', root)
 
 def part1() -> int:
     i = 1
     while True:
-        pf, s = sum_of_factors(i)
-        if s >= n//10:
-            print('house', i, 'gifts', 10*s, pf)
+        if sum_of_factors(i) >= n//10:
             return i
         i += 1
 
 def integer_factorization(n: int) -> [int]:
     pf = prime_factorization(n)
     powers = [[base ** e for e in range(exp+1)] for base, exp in pf.items()]
-    return sorted(set(prod(combo) for combo in product(*powers)))
+    return set(prod(combo) for combo in product(*powers))
 
 def sum_of_contributing_factors(n: int, delta: int) -> int:
     factors = integer_factorization(n)
@@ -70,9 +68,7 @@ def sum_of_contributing_factors(n: int, delta: int) -> int:
 def part2() -> int:
     i = 1
     while True:
-        s = sum_of_contributing_factors(i, 50)
-        if s >= n//11:
-            print('house', i, 'gifts', 11*s)
+        if sum_of_contributing_factors(i, 50) >= n//11:
             return i
         i += 1
 

@@ -5,7 +5,7 @@ with open(argv[1]) as fp:
     lines = fp.readlines()
 
 sizes = sorted(int(line.strip()) for line in lines)
-amount = int(argv[2])
+amount = 150
 
 def num_pours(sizes: [int], amount: int) -> (int, int):
     pours = []

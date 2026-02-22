@@ -2,7 +2,7 @@ from sys import argv
 
 with open(argv[1]) as fp:
     lines = fp.readlines()
-num_steps = int(argv[2])
+num_steps = 100
 
 grid = [[False] + [l == '#' for l in line.strip()] + [False] for line in lines]
 grid.insert(0, [False] * len(grid[0]))

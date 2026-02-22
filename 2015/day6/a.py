@@ -1,48 +1,53 @@
 from sys import argv
-from collections import namedtuple as nt
 
-Pos = nt('Pos', ['x', 'y'])
-Step = nt('Step', ['func', 'c1', 'c2'])
-
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-
-def on(grid: [[bool]], pos: Pos):
-    grid[pos.y][pos.x] = True
+def on1(grid: [[bool]], y: int, x: int):
+    grid[y][x] = True
     
-def off(grid: [[bool]], pos: Pos):
-    grid[pos.y][pos.x] = False
+def off1(grid: [[bool]], y: int, x: int):
+    grid[y][x] = False
     
-def toggle(grid: [[bool]], pos: Pos):
-    grid[pos.y][pos.x] = not grid[pos.y][pos.x]
+def toggle1(grid: [[bool]], y: int, x: int):
+    grid[y][x] = not grid[y][x]
 
-def parse_pos(text: str) -> Pos:
-    return Pos(*map(int, text.split(',')))
+def on2(grid: [[int]], y: int, x: int):
+    grid[y][x] += 1
+    
+def off2(grid: [[int]], y: int, x: int):
+    if grid[y][x] > 0:
+        grid[y][x] -= 1
+    
+def toggle2(grid: [[int]], y: int, x: int):
+    grid[y][x] += 2
 
-def parse_step(line: str) -> Step:
+def parse_step(line: str) -> tuple:
     tokens = line.strip().split()
+    def parse_pos(text: str) -> (int, int):
+        return tuple(map(int, text.split(',')))
     if tokens[0] == 'turn':
-        func = on if tokens[1] == 'on' else off
+        func = (on1, on2) if tokens[1] == 'on' else (off1, off2)
         c1 = parse_pos(tokens[2])
         c2 = parse_pos(tokens[4])
     else:
-        func = toggle
+        func = toggle1, toggle2
         c1 = parse_pos(tokens[1])
         c2 = parse_pos(tokens[3])
-    return Step(func, c1, c2)
+    return c1, c2, func
 
-def apply_step(grid: [[bool]], step: Step):
-    for x in range(step.c1.x, step.c2.x + 1):
-        for y in range(step.c1.y, step.c2.y + 1):
-            step.func(grid, Pos(x, y))
+def apply_step(grid: [[bool]], p1: (int, int), p2: (int, int), func):
+    for x in range(p1[0], p2[0] + 1):
+        for y in range(p1[1], p2[1] + 1):
+            func(grid, y, x)
 
-def num_lit(grid: [[bool]]) -> int:
+def total(grid: [[bool]]) -> int:
     return sum(sum(int(cell) for cell in row) for row in grid)
 
-grid = [[False] * 1000 for _ in range(1000)]
-steps = [parse_step(line) for line in lines]
+grid1 = [[False] * 1000 for _ in range(1000)]
+grid2 = [[False] * 1000 for _ in range(1000)]
+steps = [parse_step(line) for line in open(argv[1]).readlines()]
 
-for step in steps:
-    apply_step(grid, step)
+for p1, p2, (f1, f2) in steps:
+    apply_step(grid1, p1, p2, f1)
+    apply_step(grid2, p1, p2, f2)
 
-print(num_lit(grid))
+print(total(grid1))
+print(total(grid2))
