@@ -1,36 +1,28 @@
 from sys import argv
-from tqdm import tqdm
 
-with open(argv[1]) as fp:
-    start = fp.read().strip()
-R = int(argv[2])
+def num_safe(row: str, n: int) -> int:
+    width = len(row)
+    traps = {i for i, c in enumerate(row) if c == '^'}
+    count = width - len(traps)
+    for _ in range(1, n):
+        new = set()
+        for x in range(width):
+            l = x-1 in traps
+            c = x in traps
+            r = x+1 in traps
 
-def pos(row: str, i: int) -> bool:
-    '''returns True if pos i is safe in next row'''
-    safes = [ch == '.' for ch in row]
-    safes = [True] + safes + [True]
-    left, right, center = safes[i], safes[i+2], safes[i+1]
-    if not left and not center and right:
-        return False
-    if not center and not right and left:
-        return False
-    if not left and center and right:
-        return False
-    if not right and center and left:
-        return False
-    return True
+            if l and c and not r:
+                new.add(x)
+            elif c and r and not l:
+                new.add(x)
+            elif l and not c and not r:
+                new.add(x)
+            elif r and not c and not l:
+                new.add(x)
+        count += width - len(new)
+        traps = new
+    return count
 
-def next_row(row: str) -> str:
-    return ''.join('.' if pos(row, i) else '^' for i in range(len(row)))
-
-def generate(start: str, n: int) -> int:
-    def num_safe(row: str) -> int:
-        return sum(int(e == '.') for e in row)
-    row = start
-    total = num_safe(start)
-    for _ in tqdm(range(n - 1)):
-        row = next_row(row)
-        total += num_safe(row)
-    return total
-
-print(generate(start, R))
+row = open(argv[1]).read().strip()
+print(num_safe(row, 40))
+print(num_safe(row, 400000))

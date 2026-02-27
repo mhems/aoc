@@ -1,4 +1,3 @@
-from sys import argv
 from hashlib import md5
 from itertools import compress
 from collections import deque
@@ -26,7 +25,7 @@ def bfs(path: str, pos: (int, int), paths: [str]):
             for option in available(cur_path, cur_pos):
                 q.append((cur_path + 'UDLR'[option[0]], option[1]))
 
-passcode = argv[1]
+passcode = open('input.txt').read().strip()
 paths = []
 bfs(passcode, (0, 0), paths)
 print(min(paths, key=len)[len(passcode):])

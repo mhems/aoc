@@ -1,101 +1,45 @@
 from sys import argv
 from itertools import combinations, permutations
-from tqdm import tqdm
+from collections import deque, defaultdict
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
+def parse_grid(lines: list[str]) -> dict[str, tuple[int, int]]:
+    vs = {}
+    for y, line in enumerate(lines):
+        for x, cell in enumerate(line.strip()):
+            if ord('0') <= ord(cell) <= ord('9'):
+                vs[cell] = (y, x)
+    return vs
 
-def parse_grid(lines: [str]) -> ([[bool]], [(int, int)]):
-    R, C = len(lines), len(lines[0].strip())
-    nodes = [None] * 10
-    grid = [[False] * C for _ in range(R)]
-    for y in range(R):
-        for x in range(C):
-            cur = lines[y][x]
-            if cur != '#':
-                grid[y][x] = True
-                if cur != '.':
-                    nodes[int(cur)] = (y, x)
-    return (grid, [node for node in nodes if node])
+def neighbors(grid: list[str], pos: tuple[int, int]) -> list[tuple[int, int]]:
+    y, x = pos
+    return [(y, x) for y, x in ((y, x - 1), (y, x + 1), (y - 1, x), (y + 1, x))
+            if 0 <= y < len(grid) and 0 <= x < len(grid[0]) and grid[y][x] != '#']
 
-def neighbors(grid: [[bool]], x: int, y: int) -> [(int, int)]:
-    poses = [(y, x - 1), (y, x + 1), (y - 1, x), (y + 1, x)]
-    return [(y, x) for y, x in poses if grid[y][x]]
+def bfs(grid: list[str], start: tuple[int, int], end: tuple[int, int]) -> int:
+    q = deque([(0, start)])
+    visited = set()
+    while q:
+        dist, cur = q.popleft()
+        if cur == end:
+            return dist
+        for n in neighbors(grid, cur):
+            if n not in visited:
+                visited.add(n)
+                q.append((dist + 1, n))
 
-def make_graph(grid: [[bool]]) -> {(int, int): [(int, int)]}:
-    vertices = {}
-    for y in range(1, len(grid) - 1):
-        for x in range(1, len(grid[0]) - 1):
-            if grid[y][x]:
-                ns = neighbors(grid, x, y)
-                if len(ns) > 0:
-                    vertices[(y, x)] = ns
-    return vertices
+def make_compressed_graph(lines: list[str], nodes: dict[str, tuple[int, int]]) -> dict[str, dict[str, int]]:
+    g = defaultdict(dict)
+    for u, v in combinations(nodes.keys(), 2):
+        w = bfs(lines, nodes[u], nodes[v])
+        g[u][v] = w
+        g[v][u] = w
+    return g
 
-def path(prev: {(int, int): [(int, int)]},
-         src: (int, int),
-         dst: (int, int)) -> [(int, int)]:
-    S, u = [], dst
-    if prev[u] is not None or u == src:
-        while u is not None:
-            S.insert(0, u)
-            u = prev[u]
-    return S
+def tsp(g: dict[str, dict[str, int]], perms: list[str]) -> int:
+    return min(sum(g[perm[i]][perm[i+1]] for i in range(len(perm)-1)) for perm in perms)
 
-def dijkstra(vertices: {(int, int): [(int, int)]},
-             src: (int, int),
-             dst: (int, int)) -> [(int, int)]:
-    dist, prev, Q = {}, {}, []
-    for vertex in vertices.keys():
-        dist[vertex] = 2 ** 32
-        prev[vertex] = None
-        Q.append(vertex)
-    dist[src] = 0
-    while len(Q) > 0:
-        u = min(((vertex, dist[vertex]) for vertex in Q),
-                key=lambda pair: pair[1])[0]
-        if u == dst:
-            return path(prev, src, dst)
-        Q.remove(u)
-        for neighbor in vertices[u]:
-            if neighbor in Q:
-                alt = dist[u] + 1
-                if alt < dist[neighbor]:
-                    dist[neighbor] = alt
-                    prev[neighbor] = u
-    return []
-
-grid, nodes = parse_grid(lines)
-print(len(nodes), 'points of interest')
-vertices = make_graph(grid)
-print(len(vertices), 'vertices')
-paths = {(src, dst): len(dijkstra(vertices, src, dst)) - 1
-         for src, dst in tqdm(combinations(nodes, 2))}
-s = ''.join(str(i) for i in range(1, len(nodes)))
-orderings = ['0' + ''.join(permutation) for permutation in permutations(s)]
-print(len(orderings), 'path permutations')
-node_map = {i: node for i, node in enumerate(nodes)}
-
-def weight_connection(src: str,
-           dst: str,
-           paths: {((int, int), (int, int)): int},
-           node_map: {int, (int, int)}) -> int:
-    src_node, dst_node = node_map[int(src)], node_map[int(dst)]
-    if (src_node, dst_node) in paths:
-        return paths[(src_node, dst_node)]
-    return paths[(dst_node, src_node)]
-
-def weight_path(path: str,
-                paths: {((int, int), (int, int)): int},
-                node_map: {int, (int, int)}) -> int:
-    return sum(weight_connection(path[i], path[i+1], paths, node_map)
-               for i in range(len(path) - 1))
-
-def min_weight_path(paths: {((int, int), (int, int)): int},
-                    node_map: {int, (int, int)},
-                    orderings: [str]) -> int:
-    return min(weight_path(path, paths, node_map) for path in orderings)
-
-print('part1', min_weight_path(paths, node_map, orderings))
-orderings2 = ['0' + ''.join(permutation) + '0' for permutation in permutations(s)]
-print('part2', min_weight_path(paths, node_map, orderings2))
+lines = open(argv[1]).readlines()
+nodes = parse_grid(lines)
+G = make_compressed_graph(lines, nodes)
+print(tsp(G, permutations(G.keys())))
+print(tsp(G, ['0' + ''.join(perm) + '0' for perm in permutations(G.keys() - {'0'})]))

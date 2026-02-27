@@ -1,7 +1,6 @@
 from sys import argv
 
-magic = int(argv[1])
-x, y = map(int, argv[2:4])
+magic, x, y = map(int, open(argv[1]).read().strip().split())
 
 def populate(x: int, y: int, magic: int) -> bool:
     '''return True iff (x, y) is open'''

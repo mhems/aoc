@@ -16,9 +16,7 @@ def checksum(text: str) -> str:
     while len(text) % 2 == 0:
         text = cycle(text)
     return text
-    
-with open('input.txt') as fp:
-    initial = fp.read().strip()
 
+initial = open('input.txt').read().strip()
 print(checksum(generate(initial, 272)))
 print(checksum(generate(initial, 35651584)))

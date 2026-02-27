@@ -3,10 +3,9 @@ from collections import namedtuple as nt
 
 Cmd = nt('Cmd', ['name', 'arg1', 'arg2'])
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
+lines = open(argv[1]).readlines()
 lines.pop(0)
-initial = argv[2]
+initial = 'fbgdceah'
 
 def parse_cmd(line: str) -> Cmd:
     tokens = line.strip().split()
@@ -35,7 +34,8 @@ def swap_letter(s: str, ch1: str, ch2: str) -> str:
 def rotate(s: str, ch: str) -> str:
     index = s.index(ch)
     shift = {1: 1, 3: 2, 5: 3, 7: 4, 2: 6, 4: 7, 6: 0, 0: 1}[index]
-    return rshift(s, shift)
+    ret = rshift(s, shift)
+    return ret
 
 def lshift(s: str, amt: int) -> str:
     return s[-amt:] + s[:-amt]

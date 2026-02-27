@@ -52,4 +52,4 @@ def run(cmds, a: int):
 
 n = 0xAAA - cmds[2].a * cmds[1].a
 print(n)
-run(cmds, n)
+#run(cmds, n)

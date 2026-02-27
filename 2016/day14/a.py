@@ -3,9 +3,7 @@ from hashlib import md5
 import re
 
 regex = re.compile(r'(.)\1\1')
-
-with open(argv[1]) as fp:
-    salt = fp.read().strip()
+salt = open(argv[1]).read().strip()
 
 def hash(salt: str, index: int, stretch=0) -> str:
     s = salt + str(index)
@@ -15,7 +13,7 @@ def hash(salt: str, index: int, stretch=0) -> str:
         s = m.hexdigest().lower()
     return s
 
-def is_key(salt: str, index: int, hashes: [str]) -> str:
+def is_key(index: int, hashes: [str]) -> str:
     if index + 1000 >= len(hashes):
         raise ValueError(index)
     hash_ = hashes[index]
@@ -27,24 +25,18 @@ def is_key(salt: str, index: int, hashes: [str]) -> str:
                 return hash_
     return None
 
-def find_keys(salt: str, amt: int, hashes: [str]) -> [(int, str)]:
+def find_keys(amt: int, hashes: [str]) -> [(int, str)]:
     keys = []
     index = 0
     while len(keys) < amt:
-        key = is_key(salt, index, hashes)
+        key = is_key(index, hashes)
         if key is not None:
             keys.append((index, key))
         index += 1
-    return keys
+    return keys[-1][0]
 
-hashes = [hash(salt, i) for i in range(50_000)]
-print(find_keys(salt, 64, hashes)[-1][0])
+hashes = [hash(salt, i) for i in range(40_000)]
+print(find_keys(64, hashes))
 
-stretched_hashes = []
-for i in range(50_000):
-    stretched_hashes.append(hash(salt, i, 2016))
-    if i and i % 5_000 == 0:
-        print('.', end='', flush=True)
-    i += 1
-print()
-print(find_keys(salt, 64, stretched_hashes)[-1][0])
+stretched_hashes = [hash(salt, i, 2016) for i in range(25_000)]
+print(find_keys(64, stretched_hashes))
