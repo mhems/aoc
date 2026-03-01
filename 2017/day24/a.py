@@ -1,9 +1,6 @@
 from sys import argv
 from itertools import groupby
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-
 def generate_links(components: [(int, int)]) -> {int: [(int, int)]}:
     ports = set()
     for a, b in components:
@@ -39,13 +36,13 @@ def generate_valid_permutations(target: int,
 def strongest_bridge_strength(bridges: [[(int, int)]]) -> int:
     return max(sum(sum(step) for step in bridge) for bridge in bridges)
 
-def bridges_of_max_length(bridges: [[(int, int)]]) -> [[(int, int)]]:
+def bridges_of_max_length() -> [[(int, int)]]:
     by_length = lambda bridge: len(bridge)
     sorted_by_len = sorted(permutations, key=by_length, reverse=True)
     return next(groupby(sorted_by_len, by_length))[1]
 
+lines = open(argv[1]).readlines()
 components = [tuple(map(int, line.strip().split('/'))) for line in lines]
 permutations = list(generate_valid_permutations(0, generate_links(components)))
-print(len(permutations), 'valid maximal bridges')
-print('part1', strongest_bridge_strength(permutations))
-print('part2', strongest_bridge_strength(bridges_of_max_length(permutations)))
+print(strongest_bridge_strength(permutations))
+print(strongest_bridge_strength(bridges_of_max_length()))

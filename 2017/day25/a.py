@@ -4,9 +4,6 @@ from collections import namedtuple as nt
 Action = nt('Action', ['write', 'left', 'next_state_name'])
 State = nt('State', ['name', 'actions'])
 
-with open(argv[1]) as fp:
-    text = fp.read()
-
 def parse_action(lines: [str]) -> Action:
     value = int(lines[0].split()[-1][-2])
     left = lines[1].split()[-1] == 'left.'
@@ -60,6 +57,7 @@ def simulate(start_state, n, states) -> int:
         #print(tape_str(tape, cursor), 'after', i+1, 'steps, about to run', state.name)
     return sum(int(e == 1) for e in tape)
 
+text = open(argv[1]).read()
 start_state, n, states = parse(text)
 checksum = simulate(start_state, n, states)
 print(checksum)

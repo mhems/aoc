@@ -1,23 +1,23 @@
 from sys import argv
 from tqdm import tqdm
 
-with open(argv[1]) as fp:
-    seeds = [int(line.strip()) for line in fp.readlines()]
+seeds = [int(line.strip()) for line in open(argv[1]).readlines()]
 factors = [16807, 48271]
 
-def make_generator(seed: int, factor: int, multiple=None):
+def make_generator(seed: int, factor: int, multiple: int = 0):
     cur = seed
     while True:
-        cur = (cur * factor) % 2147483647
+        cur = (cur * factor) % 0x7fff_ffff
         if not multiple or cur % multiple == 0:
-            yield cur
+            yield cur & 0xFFFF
 
 def simulate(ga, gb, n: int) -> int:
     match = 0
     for _ in tqdm(range(n)):
         a = next(ga)
         b = next(gb)
-        match += int(a & 0xFFFF == b & 0xFFFF)
+        if a == b:
+            match += 1
     return match
 
 ga = make_generator(seeds[0], factors[0])

@@ -3,10 +3,6 @@ from collections import namedtuple as nt
 
 Move = nt('Move', ['name', 'a', 'b'])
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-n = int(argv[2])
-
 def parse_move(s: str) -> Move:
     name = s[0]
     if name == 's':
@@ -35,9 +31,11 @@ def dance(s: str, moves: [Move]) -> str:
         s = do_move(s, move)
     return s
 
+lines = open(argv[1]).readlines()
+n = 16
 moves = list(map(parse_move, lines[0].strip().split(',')))
 s = ''.join(chr(i) for i in range(ord('a'), ord('a') + n))
-print('part1', dance(s, moves))
+print(dance(s, moves))
 
 def dance_repeat(s: str, moves: [Move], n: int) -> str:
     positions = [s]
@@ -49,4 +47,4 @@ def dance_repeat(s: str, moves: [Move], n: int) -> str:
             return positions[n % i]
         positions.append(s)
 
-print('part2', dance_repeat(s, moves, 1_000_000_000))
+print(dance_repeat(s, moves, 1_000_000_000))

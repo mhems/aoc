@@ -2,9 +2,8 @@ from sys import argv
 from operator import xor
 from functools import reduce
 
-with open(argv[1]) as fp:
-    text = fp.read()
-n = int(argv[2])
+text = open(argv[1]).read()
+n = 256
 
 def knot_hash(data: [int], lengths: [int], pos: int = 0, skip: int = 0) -> ([int], int, int):
     for length in lengths:

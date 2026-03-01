@@ -1,7 +1,7 @@
 from sys import argv
 from math import sqrt
 
-n = int(argv[1])
+n = int(open(argv[1]).read().strip())
 
 root = int(sqrt(n))
 if root * root != n:

@@ -6,9 +6,6 @@ import asyncio as aio
 Op = nt('Op', ['name', 'args'])
 State = nt('State', ['regs', 'pc', 'queue', 'num_sends'])
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-
 def parse_arg(arg):
     try:
         return int(arg)
@@ -22,7 +19,7 @@ def parse_op(line: str) -> Op:
 async def poll(queue: [int], timeout: float) -> int:
     async with aio.timeout(timeout):
         while len(queue) == 0:
-            await aio.sleep(0.01)
+            await aio.sleep(0.0001)
         return queue.pop(0)
 
 async def run_op(state: State, op: Op, other_state: State, timeout: float) -> State:
@@ -69,10 +66,11 @@ async def run_two(ops: [Op], timeout: float) -> int:
     task0 = aio.create_task(run(state_0, ops, state_1, timeout))
     task1 = aio.create_task(run(state_1, ops, state_0, timeout))
     await task0
-    print('0', state_0.regs)
-    print('1', state_1.regs)
+    #print('0', state_0.regs)
+    #print('1', state_1.regs)
     return await task1
 
+lines = open(argv[1]).readlines()
 ops = [parse_op(line.strip()) for line in lines]
 answer = aio.run(run_two(ops, 5))
 print(answer)

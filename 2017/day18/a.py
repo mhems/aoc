@@ -4,9 +4,6 @@ from operator import mul, mod
 
 Op = nt('Op', ['name', 'args'])
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-
 def parse_arg(arg):
     try:
         return int(arg)
@@ -28,7 +25,7 @@ def lookup(arg):
         regs[arg] = 0
     return regs[arg]
 
-def run_op(op: Op, early_stop: bool = True):
+def run_op(op: Op):
     global regs, pc, sounds
     if op.name == 'jgz':
         if lookup(op.args[0]) > 0:
@@ -49,17 +46,16 @@ def run_op(op: Op, early_stop: bool = True):
         elif op.name == 'rcv':
             if lookup(op.args[0]) != 0:
                 sound = sounds.pop()
-                if early_stop:
-                    raise ValueError(sound)
+                raise ValueError(sound)
         pc += 1
 
-def run(ops: [Op], early_stop: bool = True):
-    global pc
+def run(ops: [Op]):
     try:
         while pc < len(ops):
-            run_op(ops[pc], early_stop)
+            run_op(ops[pc])
     except ValueError as e:
         print(e)
 
+lines = open(argv[1]).readlines()
 ops = [parse_op(line.strip()) for line in lines]
 run(ops)

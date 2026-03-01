@@ -11,9 +11,6 @@ mailboxes = {}
 comparisons = {}
 outputs = {}
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-
 def parse_literal(s: str) -> Literal:
     tokens = s.strip().split()
     return Literal(int(tokens[1]), parse_receiver(tokens[-2], tokens[-1]))
@@ -59,6 +56,7 @@ async def process_instructions(instructions):
     for task in tasks:
         await task
 
+lines = open(argv[1]).readlines()
 instructions = [parse_line(line.strip()) for line in lines]
 aio.run(process_instructions(instructions))
 
