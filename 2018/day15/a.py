@@ -1,5 +1,4 @@
 from sys import argv
-from itertools import takewhile
 from collections import deque
 
 def adjacent_positions(pos: (int, int), grid: [[str]]):
@@ -25,32 +24,23 @@ def adjacent_vacant_positions(pos: (int, int), grid: [[str]]):
     positions = adjacent_positions(pos, grid)
     return [pos for pos in positions if grid[pos[0]][pos[1]] is None]
 
-def reconstruct_path(came_from: {(int, int), (int, int)}, current: (int, int)) -> (int, [(int, int)]):
-    path = [current]
-    while current in came_from.keys():
-        current = came_from[current]
-        path.append(current)
-    return tuple(reversed(path))
-
-def bfs(start: (int, int), target: (int, int), grid: [[str]]) -> [(int, int)]:
-    '''return num steps and path from start to target if reachable else (-1, [])'''
-    q = deque()
-    q.append(start)
-    visited = set()
-    visited.add(start)
-    came_from = {}
-    while len(q) > 0:
-        cur = q.popleft()
-        if cur == target:
-            path = reconstruct_path(came_from, cur)
-            return len(path), path
+def bfs(start: (int, int), target_positions: (int, int), grid: [[str]]) -> (int, (int, int)):
+    q = deque([(start, None, 0)])
+    visited = {start}
+    best = None
+    targets = set()
+    while q:
+        cur, first, num = q.popleft()
+        if cur in target_positions:
+            if best is None or best == num:
+                best = num
+                targets.add((cur, first))
         else:
             for neighbor in adjacent_vacant_positions(cur, grid):
                 if neighbor not in visited:
                     visited.add(neighbor)
-                    came_from[neighbor] = cur
-                    q.append(neighbor)
-    return -1, [[]]
+                    q.append((neighbor, first or neighbor, num + 1))
+    return targets
 
 class Unit:
     def __init__(self, pos: (int, int), goblin, damage: int = 3):
@@ -59,8 +49,14 @@ class Unit:
         self.goblin = goblin
         self.damage = damage
  
+    def clone(self):
+        return Unit(self.pos, self.goblin, self.damage)
+ 
     def __str__(self):
         return ('G' if self.goblin else 'E') + ' at ' + str(self.pos) + ' with HP ' + str(self.hp)
+ 
+    def __repr__(self):
+        return str(self)
  
     def select_target(self, grid: [[str]]):
         '''returns in range opponent with lowest HP in reading order, or None'''
@@ -84,16 +80,12 @@ class Unit:
         target_positions = self.identify_targets_in_range(grid, targets)
         if len(target_positions) == 0:
             return False
-        choices = [(*bfs(self.pos, target_pos, grid), target_pos) for target_pos in target_positions]
-        choices = [(distance, path, target) for distance, path, target in choices if distance > 0]
-        if len(choices) == 0:
+        firsts = bfs(self.pos, target_positions, grid)
+        if len(firsts) == 0:
             return False
-        sorted_by_distance = sorted(choices, key=lambda pair: pair[0])
-        min_distance = sorted_by_distance[0][0]
-        fewest_away_choices = list(takewhile(lambda pair: pair[0] == min_distance, sorted_by_distance))
-        _, path, _ = min(fewest_away_choices, key=lambda pair: pair[2])
+        _, first = min(firsts)
         original_pos = self.pos
-        self.pos = path[1]
+        self.pos = first
         grid[original_pos[0]][original_pos[1]] = None
         grid[self.pos[0]][self.pos[1]] = self
         return True
@@ -115,7 +107,7 @@ class Unit:
             target = self.attack(grid)
         return moved, target
 
-def parse(lines: [str]) -> ([Unit], [Unit], [[str]]):
+def parse(lines: [str], damage: int = 3) -> ([Unit], [Unit], [[str]]):
     X = len(lines[0].strip())
     Y = len(lines)
     grid = [list(line.strip()) for line in lines]
@@ -128,7 +120,7 @@ def parse(lines: [str]) -> ([Unit], [Unit], [[str]]):
                 grid[y][x] = None
             elif cell != '#':
                 goblin = cell == 'G'
-                unit = Unit((y, x), goblin)
+                unit = Unit((y, x), goblin, damage if not goblin else 3)
                 if goblin:
                     goblins.append(unit)
                 else:
@@ -153,46 +145,51 @@ def print_cast(goblins: [Unit], elves: [Unit]):
     for elf in elves:
         print(elf)
 
-def simulate(goblins: [Unit], elves: [Unit], grid: [[str]], throw=False) -> int:
+def simulate(goblins: [Unit], elves: [Unit], grid: [[str]], perfect=False) -> int:
     round = 0
     while True:
         units = sorted(goblins + elves, key=lambda unit: unit.pos)
         for unit in units:
             if unit.hp > 0:
                 if len(goblins) == 0 or len(elves) == 0:
-                    hp = sum(sum(unit.hp for unit in row if unit not in (None, '#')) for row in grid)
-                    return hp * round
+                    return sum(u.hp for u in goblins + elves) * round
                 _, target = unit.take_turn(grid, elves if unit.goblin else goblins)
                 if target is not None and target.hp == 0:
                     if target.goblin:
                         goblins.remove(target)
                     else:
-                        if throw:
-                            raise ValueError('elf killed in round ' + round)
+                        if perfect:
+                            return None
                         elves.remove(target)
                     grid[target.pos[0]][target.pos[1]] = None
         round += 1
 
-def simulate_with_extra_damage(lines: [str], damage: int):
-    goblins, elves, grid = parse(lines)
-    for elf in elves:
-        elf.damage = damage
-    try:
-        return simulate(goblins, elves, grid, True)
-    except:
-        return None
+def find_min_attack(grid, lower: int = 4, upper: int = 100, last: int|None = None) -> int:
+    mid = lower + (upper - lower) // 2
+    result = simulate(*clone(grid, mid), True)
+    if last is not None and last == result:
+        return result
+    if result is None:
+        return find_min_attack(grid, mid + 1, upper, last)
+    return find_min_attack(grid, lower, mid - 1, result)
 
-def find_min_attack(lines: [str], lower: int = 4, upper: int = 100) -> int:
-    mid = (upper + lower) // 2
-    result1 = simulate_with_extra_damage(lines, mid)
-    if result1 is None:
-        result2 = simulate_with_extra_damage(lines, mid + 1)
-        if result2 is not None:
-            return result2
-        return find_min_attack(lines, mid + 1, upper)
-    return find_min_attack(lines, lower, mid)
+def clone(grid, damage: int = 3):
+    goblins_copy = []
+    elves_copy = []
+    grid_copy = [list(line) for line in grid]
+    for y, line in enumerate(grid):
+        for x, cell in enumerate(line):
+            if cell != None and cell != '#':
+                clone = cell.clone()
+                grid_copy[y][x] = clone
+                if clone.goblin:
+                    goblins_copy.append(clone)
+                else:
+                    elves_copy.append(clone)
+                    clone.damage = damage
+    return goblins_copy, elves_copy, grid_copy
 
-with open(argv[1]) as fp:
-    lines = fp.readlines()
-print(simulate(*parse(lines)))
-print(find_min_attack(lines))
+lines = tuple(open(argv[1]).readlines())
+_, _, grid = parse(lines)
+print(simulate(*clone(grid)))
+print(find_min_attack(grid))

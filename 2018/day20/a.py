@@ -52,6 +52,10 @@ def walk(regex: str):
 
 regex = open(sys.argv[1]).read().strip()[1:-1]
 graph = walk(regex)
-#nx.drawing.nx_pydot.write_dot(graph, sys.argv[1].split('.')[0] + ".dot")
 print(nx.dag_longest_path_length(graph), flush=True)
-print(sum(int(len(path[0]) >= 1001) for _, path in (nx.single_source_all_shortest_paths(graph, (0, 0)))))
+x = nx.single_source_shortest_path_length(graph, (0, 0), cutoff=1000)
+sum = 0
+for e, d in x.items():
+    if d == 1000:
+        sum += 1 + len(nx.descendants(graph, e))
+print(sum)

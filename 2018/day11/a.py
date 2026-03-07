@@ -1,7 +1,6 @@
 from sys import argv
-from tqdm import tqdm
 
-sn = int(argv[1])
+sn = int(open(argv[1]).read().strip())
 
 def power_level(x: int, y: int, sn: int) -> int:
     rack_id = x + 10
