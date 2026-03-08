@@ -1,8 +1,6 @@
-from sys import argv
 from collections import Counter
 
-start = int(argv[1])
-stop = int(argv[2])
+start, stop = map(int, open('input.txt').read().strip().split('-'))
 
 valid = set()
 for n in range(start, stop):

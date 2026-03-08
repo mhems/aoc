@@ -128,7 +128,7 @@ async def shell(commands: [int]):
     task = aio.create_task(Program(commands, input, output).execute())
     while not task.done():
         await aio.sleep(0.5)
-        print(''.join(map(chr, output)))
+        print(''.join(map(chr, output)), flush=True)
         output.clear()
         response = await async_read_stdin()
         input.extend(encode([response.strip()]))

@@ -31,8 +31,7 @@ def decode(layers: [[str]], width: int, height: int):
         print()
 
 image = open(argv[1]).read().strip()
-width = int(argv[2])
-height = int(argv[3])
+width, height = (25, 6) if argv[1][0] == 'i' else (3, 2)
 
 layers = make_layers(image, width, height)
 print(part1(layers))

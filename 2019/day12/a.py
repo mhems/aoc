@@ -60,5 +60,5 @@ def simulate(planets: [Planet], n: int):
                     return
 
 planets = [Planet(line.strip()) for line in open(argv[1]).readlines()]
-n = int(argv[2])
+n = 1000 if argv[1][0] == 'i' else 10
 simulate(planets, n)

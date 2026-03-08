@@ -1,4 +1,3 @@
-from sys import argv
 import asyncio as aio
 from collections import deque
 
@@ -111,67 +110,60 @@ class Program:
             else:
                 raise ValueError(op, self.program[self.ip])
 
-def output_grid(walls, visited, target, filename):
-    all = walls.union(visited)
-    xs = [x for _, x in all]
-    ys = [y for y, _ in all]
-    minX, maxX = min(xs), max(xs)
-    minY, maxY = min(ys), max(ys)
-    with open(filename, 'w') as fp:
-        for y in range(minY, maxY + 1):
-            for x in range(minX, maxX + 1):
-                if (y, x) in walls:
-                    fp.write('#')
-                elif (y, x) in visited:
-                    if y == target[0] and x == target[1]:
-                        fp.write('O')
-                    else:
-                        fp.write('.')
-                else:
-                    fp.write(' ')
-            fp.write('\n')
+input = []
+output = []
+async def move(direction: int) -> int:
+    assert len(output) == 0
+    input.append(direction)
+    while len(output) < 1:
+        await aio.sleep(0.001)
+    return output.pop(0)
 
-async def bfs(commands: [int]):
-    input = []
-    output = []
-    async def move(direction: int) -> int:
-        assert len(output) == 0
-        input.append(direction)
-        while len(output) < 1:
-            await aio.sleep(0.001)
-        return output.pop(0)
-    aio.create_task(Program(commands, input, output).execute())
-    q = deque()
-    visited = set()
-    walls = set()
-    q.append(((0, 0), []))
-    visited.add((0, 0))
+dirs = ((-1, 0), (1, 0), (0, -1), (0, 1))
+walls = set()
+async def dfs(commands: list[int]):
     retrace = {0: 1, 1: 0, 2: 3, 3: 2}
-    target = None
-    distance = None
-    while len(q) > 0:
-        pos, history = q.popleft()
-        for step in history:
-            await move(step)
-        for i, direction in enumerate(((-1, 0), (1, 0), (0, -1), (0, 1))):
-            new_pos = (pos[0] + direction[0], pos[1] + direction[1])
-            result = await move(i + 1)
-            if result == 2:
-                distance = len(history) + 1
-                target = new_pos
-            elif result == 0:
-                walls.add(new_pos)
-            if result != 0:
-                result = await move(retrace[i] + 1)
-                assert result == 1 or target is not None
-                if new_pos not in visited:
-                    visited.add(new_pos)
-                    q.append((new_pos, history + [i+1]))
-        # backtrack back to pos
-        for step in reversed(history):
-            await move(retrace[step - 1] + 1)
-    output_grid(walls, visited, target, 'grid.txt')
-    return distance
+    aio.create_task(Program(commands, input, output).execute())
+    visited = set()
+    distance_to_target = None
+    target_location = None
+    async def dfs_inner(pos: tuple[int, int], depth: int = 0, dir_index: int = None):
+        nonlocal distance_to_target, target_location, visited
+        global walls
+        if dir_index is not None:
+            result = await move(dir_index + 1)
+            if result == 0:
+                walls.add(pos)
+                return
+            elif result == 2:
+                distance_to_target = depth
+                target_location = pos
+        
+        for i, direction in enumerate(dirs):
+            new_pos = pos[0] + direction[0], pos[1] + direction[1]
+            if new_pos not in visited:
+                visited.add(new_pos)
+                await dfs_inner(new_pos, depth + 1, i)
+                
+        if dir_index is not None:
+            result = await move(retrace[dir_index] + 1)
+                
+    await dfs_inner((0, 0))
+    return distance_to_target, target_location
 
-commands = [int(token) for token in open(argv[1]).read().strip().split(',')]
-print(aio.run(bfs(commands)))
+def bfs(start: tuple[int, int]) -> int:
+    q = deque([(start, 0)])
+    visited = set()
+    while q:
+        pos, depth = q.popleft()
+        for delta in dirs:
+            new_pos = pos[0] + delta[0], pos[1] + delta[1]
+            if new_pos not in visited and new_pos not in walls:
+                visited.add(new_pos)
+                q.append((new_pos, depth + 1))
+    return depth
+
+commands = [int(token) for token in open('input.txt').read().strip().split(',')]
+distance, location = aio.run(dfs(commands))
+print(distance)
+print(bfs(location))
