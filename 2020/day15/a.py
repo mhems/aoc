@@ -1,18 +1,16 @@
 from sys import argv
-from collections import defaultdict
 
-def play_game(nums: [int], n: int) -> int:
-    memory = defaultdict(list)
-    for i, num in enumerate(nums):
-        memory[num].append(i)
-        lastSpoken = num
-    for i in range(len(nums), n):
-        if len(memory[lastSpoken]) <= 1:
-            lastSpoken = 0
-        else:
-            lastSpoken = memory[lastSpoken][-1] - memory[lastSpoken][-2]
-        memory[lastSpoken].append(i)
-    return lastSpoken
+def play_game(nums: list[int], n: int) -> int:
+    last_seen = [-1] * n
+    N = len(nums) - 1
+    for i in range(N):
+        last_seen[nums[i]] = i
+    last = nums[-1]
+    for turn in range(N, n - 1):
+        prev = last_seen[last]
+        last_seen[last] = turn
+        last = 0 if prev == -1 else turn - prev
+    return last
 
 nums = [list(map(int, line.strip().split(','))) for line in open(argv[1]).readlines()]
 for seq in nums:

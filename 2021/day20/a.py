@@ -1,64 +1,46 @@
 from sys import argv
-from operator import or_
-from functools import reduce
+from typing import Set
 
-def make_grid(lines: [str]) -> [[bool]]:
-    return [[c == '#' for c in row] for row in lines]
+def make_grid(lines: list[str]) -> tuple[Set[tuple[int, int]], int, int]:
+    lit = set()
+    for y, row in enumerate(lines):
+        for x, cell in enumerate(row):
+            if cell == '#':
+                lit.add((y, x))
+    return lit, len(lines), len(lines[0])
 
-def get_light_locations(algorithm: str) -> {int}:
-    assert len(algorithm) == 512
+def get_light_locations(algorithm: str) -> Set[int]:
     return set(i for i, ch in enumerate(algorithm) if ch == '#')
 
-def get_value(grid: [[bool]], pos: (int, int), lights: {int}) -> bool:
-    deltas = [(1, 1), (1, 0), (1, -1), (0, 1), (0, 0), (0, -1), (-1, 1), (-1, 0), (-1, -1)]
-    ps = [tuple(sum(t) for t in zip(pos, delta)) for delta in deltas]
-    return reduce(or_, (int(grid[p[0]][p[1]]) << i for i, p in enumerate(ps))) in lights
+deltas = [(1, 1), (1, 0), (1, -1), (0, 1), (0, 0), (0, -1), (-1, 1), (-1, 0), (-1, -1)]
+def kernel(H: int, W: int, d: int, pos: tuple[int, int], image: Set[tuple[int, int]], default_value: bool) -> int:
+    value = 0
+    for i, (dy, dx) in enumerate(deltas):
+        y = pos[0] + dy
+        x = pos[1] + dx
+        value |= int((y, x) in image if -d <= y < H+d and -d <= x < W+d else default_value) << i
+    return value
 
-def num_lit(grid: [[bool]]) -> int:
-    return sum(sum(int(cell) for cell in row) for row in grid)
+def convolve(H: int, W: int, i: int,
+             image: Set[tuple[int, int]], lights: Set[int],
+             default_value: bool) -> Set[tuple[int, int]]:
+    new_image = set()
+    for y in range(-i-1, H + i + 2):
+        for x in range(-i-1, W + i + 2):
+            if kernel(H, W, i, (y, x), image, default_value) in lights:
+                new_image.add((y, x))
+    return new_image
 
-def print_grid(grid: [[bool]]):
-    for row in grid:
-        for cell in row:
-            print('#' if cell else '.', end='')
-        print()
-    print()
-
-def pad(grid: [[bool]], value: bool = False, n: int = 2) -> [[bool]]:
-    if value:
-        grid[0] = [True] * len(grid[0])
-        grid[-1] = [True] * len(grid[0])
-        for y in range(len(grid)):
-            grid[y][0] = True
-            grid[y][-1] = True
-    for y in range(len(grid)):
-        for _ in range(n):
-            grid[y].insert(0, value)
-            grid[y].append(value)
-    width = len(grid[0])
-    for _ in range(n):
-        grid.insert(0, [value] * width)
-        grid.append([value] * width)
-    return grid
-
-def once(grid: [[bool]], lights: {int}, i: int) -> [[bool]]:
-    grid = pad(grid, i % 2 == 1 and 0 in lights, 2)
-    #print_grid(grid)
-    new_grid = [[False] * len(row) for row in grid]
-    for y in range(1, len(grid) - 1):
-        for x in range(1, len(grid[0]) - 1):
-            new_grid[y][x] = get_value(grid, (y, x), lights)
-    return new_grid
-
-def cycle(grid: [[bool]], lights: {int}, n: int = 2) -> int:
+def cycle(H: int, W: int, image: Set[tuple[int, int]], lights: Set[int], n: int = 2) -> int:
+    default_value = False
     for i in range(n):
-        grid = once(grid, lights, i)
-        #print_grid(grid)
-        #print()
-    return num_lit(grid)
+        image = convolve(H, W, i, image, lights, default_value)
+        if 0 in lights:
+            default_value = not default_value
+    return len(image)
 
 algorithm, image = open(argv[1]).read().split('\n\n')
-grid = make_grid(image.strip().split('\n'))
+image, H, W = make_grid(image.strip().split('\n'))
 lights = get_light_locations(''.join(algorithm.strip().split('\n')))
-print(cycle(grid, lights))
-print(cycle(grid, lights, 50))
+print(cycle(H, W, image, lights))
+print(cycle(H, W, image, lights, 50))

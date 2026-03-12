@@ -1,6 +1,8 @@
 import sys
 from typing import Iterable
-from collections import deque, namedtuple as nt
+from collections import namedtuple as nt
+from heapq import heappush, heappop
+from functools import cache
 
 # type { 0: vacant, 1 - 4: 'A' - 'D' }
 # pods ordered top to bottom
@@ -57,6 +59,7 @@ room_distances = {
     2: (6, 4, 0, 4),
     3: (8, 6, 4, 0)
 }
+@cache
 def compute_lower_bound(position: Position) -> int:
     energy = 0
     for i, ledge in enumerate(position.ledges):
@@ -187,15 +190,14 @@ def get_possible_transitions(state: tuple[int]) -> Iterable[State]:
             yield from get_possible_transitions_from_room_to_ledge(i, False, state)
 
 def find_minimum(part1: bool = True) -> int:
-    q = deque([build_initial_state(part1)])
+    q = [(0, build_initial_state(part1))]
     visited = dict()
     best = 1_000_000
     while q:
-        state = q.popleft()
+        _, state = heappop(q)
         if state.num_done == 4:
             if state.energy < best:
                 best = state.energy
-                print(f'new best: {state.energy}', flush=True)
         else:
             lower_bound = state.energy + compute_lower_bound(state.position)
             existing_energy = visited.get(state.position, None)
@@ -208,8 +210,8 @@ def find_minimum(part1: bool = True) -> int:
                 visited[state.position] = lower_bound
             if lower_bound < best:
                 for next in get_possible_transitions(state):
-                    q.append(next)
+                    heappush(q, (next.energy + compute_lower_bound(next.position), next))
     return best
 
-print('answer', find_minimum())
-print('answer', find_minimum(False))
+print(find_minimum())
+print(find_minimum(False))

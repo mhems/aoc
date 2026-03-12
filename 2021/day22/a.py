@@ -10,16 +10,19 @@ class Cuboid:
     def volume(self) -> int:
         return self.factor * prod(b - a + 1 for a, b in zip(self.min, self.max))
     def intersect(self, other):
-        mins, maxs = [0] * 3, [0] * 3
-        intersect = True
-        for i in range(3):
-            mins[i] = max(self.min[i], other.min[i])
-            maxs[i] = min(self.max[i], other.max[i])
-            if mins[i] > maxs[i]:
-                intersect = False
-        if intersect:
-            return Cuboid(*zip(mins, maxs), -self.factor)
-        return None
+        x0 = max(self.min[0], other.min[0])
+        x1 = min(self.max[0], other.max[0])
+        if x0 > x1:
+            return None
+        y0 = max(self.min[1], other.min[1])
+        y1 = min(self.max[1], other.max[1])
+        if y0 > y1:
+            return None
+        z0 = max(self.min[2], other.min[2])
+        z1 = min(self.max[2], other.max[2])
+        if z0 > z1:
+            return None
+        return Cuboid((x0, x1), (y0, y1), (z0, z1), -self.factor)
 
 class World:
     fifty = Cuboid((-50, 50), (-50, 50), (-50, 50), 1)
@@ -39,8 +42,7 @@ class World:
             intersection = cuboid.intersect(new)
             if intersection is not None:
                 new_cuboids.append(intersection)
-        if len(new_cuboids) > 0:
-            self.cuboids.extend(new_cuboids)
+        self.cuboids.extend(new_cuboids)
         if new.factor == 1:
             self.cuboids.append(new)
 
@@ -50,6 +52,6 @@ def parse_step(text: str) -> Cuboid:
                   1 if text.startswith('on') else -1)
 
 world = World()
-for cuboid in [parse_step(line.strip()) for line in open(argv[1]).readlines()]:
-    world.add_region(cuboid)
+for line in open(argv[1]).readlines():
+    world.add_region(parse_step(line.strip()))
 print('\n'.join(map(str, world.num_on())))
