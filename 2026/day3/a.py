@@ -26,10 +26,6 @@ for t1, t2 in combinations(trees, 2):
     if dy and dx:
         slopes[(dy, dx)].add(p)
 
-to_remove = [k for k, v in slopes.items() if len(v) < 2]
-for k in to_remove:
-    pass #slopes.pop(k)
-
 for (dy, dx), pairs in tqdm(slopes.items()):
     for (a1, a2), (a3, a4) in combinations(pairs, 2):
         perp_pairs = slopes.get((-dx, dy), [])
