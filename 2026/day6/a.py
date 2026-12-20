@@ -1,6 +1,5 @@
 from sys import argv
 from collections import defaultdict, deque
-from typing import Iterable
 
 def build_graph(filename: str) -> dict[int, set[int]]:
     graph = defaultdict(set)
@@ -12,7 +11,7 @@ def build_graph(filename: str) -> dict[int, set[int]]:
             graph[e].add(k)
     return graph
 
-def bfs(graph: dict[int, set[int]], start: int, end: int) -> Iterable[int]:
+def bfs(graph: dict[int, set[int]], start: int, end: int) -> list[int]:
     visited = set()
     queue = deque([(start, 0, [start])])
     while queue:
@@ -30,7 +29,7 @@ def build_grid(graph: dict[int, set[int]]) -> list[list[int]]:
     p2 = bfs(graph, corners[0], end=corners[2])
     l = min(len(p1), len(p2))
     grid = [[0 for _ in range(l)] for _ in range(l)]
-    def set_vertical_line(index: int, nums: Iterable[int]):
+    def set_vertical_line(index: int, nums: list[int]):
         for i, e in enumerate(nums):
             grid[i][index] = e
     if len(p1) == len(p2):
@@ -60,7 +59,7 @@ def find_in_grid(grid: list[list[int]], v: int) -> tuple[int, int]:
 
 def orient_point(refs: list[tuple[int, int]], point: tuple[int, int]) -> tuple[int, int]:
     anchors = [(47, 30), (29, 59), (56, 35)]
-    def compute_translation(us: Iterable[int], vs: Iterable[int]) -> int|None:
+    def compute_translation(us: list[int], vs: list[int]) -> int|None:
         deltas = tuple(u - v for u, v in zip(us, vs))
         return deltas[0] if deltas[0] == deltas[1] and deltas[0] == deltas[2] else None
     def split(ps: list[tuple[int, int]]) -> tuple[list[int], list[int]]:
